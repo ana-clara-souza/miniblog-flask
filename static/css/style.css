@@ -1,0 +1,37 @@
+[hidden] {
+    display: none !important;
+}
+
+.feed-nav,
+.paginacao {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.paginacao {
+    justify-content: center;
+    margin-top: 20px;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.postagem a {
+    color: #4778E6;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.postagem p {
+    white-space: pre-wrap;
+}
+
+#mensagem-publicacao,
+#status-feed {
+    margin: 12px 0;
+}

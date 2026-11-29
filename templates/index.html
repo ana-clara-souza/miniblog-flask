@@ -3,52 +3,115 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>MiniBlog</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+
 <body>
 
     <header>
         <h1>MiniBlog</h1>
         <p>Compartilhe suas ideias.</p>
+
+        <nav class="feed-nav">
+            <a href="/users">Buscar usuários</a>
+
+            <span id="conta"></span>
+
+            <a id="entrar" href="/login">Entrar</a>
+
+            <button id="sair" hidden>Sair</button>
+        </nav>
     </header>
 
     <main>
-        <section id="area-login">
-            <h2>Entrar</h2>
 
-            <input type="text" id="login-username" placeholder="Username">
-            <input type="password" id="login-senha" placeholder="Senha">
-
-            <button onclick="fazerLogin()">Entrar</button>
-        </section>
-
-        <section id="area-cadastro">
-            <h2>Criar conta</h2>
-
-            <input type="text" id="cadastro-nome" placeholder="Nome">
-            <input type="text" id="cadastro-username" placeholder="Username">
-            <input type="email" id="cadastro-email" placeholder="E-mail">
-            <input type="password" id="cadastro-senha" placeholder="Senha">
-
-            <button onclick="cadastrarUsuario()">Cadastrar</button>
-        </section>
-
-        <section id="area-postagem">
+        <!-- Publicação de postagens -->
+        <section>
             <h2>Nova postagem</h2>
 
-            <textarea id="conteudo-postagem" placeholder="O que você está pensando?"></textarea>
+            <p id="aviso-login">
+                Entre na sua conta para publicar.
+            </p>
 
-            <button onclick="criarPostagem()">Publicar</button>
-            <button onclick="fazerLogout()">Sair</button>
+            <form id="form-publicar" hidden>
+
+                <label for="conteudo">
+                    O que você está pensando?
+                </label>
+
+                <textarea id="conteudo"
+                          maxlength="280"
+                          required></textarea>
+
+                <button type="submit">Publicar</button>
+
+            </form>
+
+            <p id="mensagem-publicacao" role="status"></p>
         </section>
 
+
+        <!-- Busca de postagens -->
+        <section>
+            <h2>Buscar postagens</h2>
+
+            <form id="form-busca">
+
+                <label for="termo">Palavra-chave</label>
+
+                <input type="text"
+                       id="termo"
+                       maxlength="280"
+                       placeholder="Pesquisar postagens">
+
+                <button type="submit">Buscar</button>
+
+                <button type="button" id="limpar">
+                    Limpar
+                </button>
+
+            </form>
+        </section>
+
+
+        <!-- Feed de postagens -->
         <section id="lista-postagens">
+
             <h2>Postagens recentes</h2>
+
+            <p id="status-feed" role="status"></p>
+
             <div id="postagens"></div>
+
+
+            <!-- Paginação -->
+            <div class="paginacao">
+
+                <button id="anterior" disabled>
+                    Anterior
+                </button>
+
+                <span id="pagina"></span>
+
+                <button id="proxima" disabled>
+                    Próxima
+                </button>
+
+            </div>
+
         </section>
+
     </main>
 
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/posts.js') }}"
+            defer></script>
+
 </body>
 </html>
