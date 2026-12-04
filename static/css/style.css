@@ -1,6 +1,3 @@
-
-/* CONFIGURAÇÕES GERAIS */
-
 * {
     margin: 0;
     padding: 0;
@@ -14,8 +11,6 @@ body {
     min-height: 100vh;
     line-height: 1.6;
 }
-
-/* CABEÇALHO */
 
 header {
     background-color: #FFFFFF;
@@ -53,15 +48,11 @@ header a:hover {
     color: #2858C5;
 }
 
-/* CONTEÚDO PRINCIPAL */
-
 main {
     width: 90%;
     max-width: 1000px;
     margin: 45px auto;
 }
-
-/* TÍTULOS */
 
 h2 {
     font-size: 21px;
@@ -75,7 +66,6 @@ h3 {
     font-size: 16px;
 }
 
-/* SEÇÕES E CARTÕES */
 
 section {
     background-color: #FFFFFF;
@@ -85,48 +75,6 @@ section {
     margin-bottom: 24px;
     box-shadow: 0 4px 15px rgba(30, 50, 80, 0.04);
 }
-
-/* PÁGINA INICIAL */
-
-#area-login,
-#area-cadastro {
-    min-width: 0;
-}
-
-#area-login h2,
-#area-cadastro h2 {
-    margin-bottom: 20px;
-}
-
-#area-login,
-#area-cadastro {
-    display: flex;
-    flex-direction: column;
-}
-
-#area-login {
-    grid-area: login;
-}
-
-#area-cadastro {
-    grid-area: cadastro;
-}
-
-main:has(#area-login) {
-    max-width: 850px;
-}
-
-main:has(#area-login) > #area-login,
-main:has(#area-login) > #area-cadastro {
-    display: none;
-}
-
-main:has(#area-login) > #area-postagem,
-main:has(#area-login) > #lista-postagens {
-    width: 100%;
-}
-
-/* CAMPOS */
 
 input,
 textarea {
@@ -168,8 +116,6 @@ textarea {
     resize: vertical;
 }
 
-/* BOTÕES */
-
 button {
     padding: 12px 20px;
     border: none;
@@ -191,16 +137,6 @@ button:active {
     transform: translateY(0);
 }
 
-/* POSTAGENS */
-
-#area-postagem {
-    display: none;
-}
-
-#area-postagem button {
-    margin-right: 8px;
-}
-
 #lista-postagens {
     background: transparent;
     border: none;
@@ -217,13 +153,6 @@ button:active {
     box-shadow: 0 3px 12px rgba(30, 50, 80, 0.03);
 }
 
-.postagem strong {
-    display: block;
-    color: #4778E6;
-    font-size: 14px;
-    margin-bottom: 10px;
-}
-
 .postagem p {
     color: #46536A;
     overflow-wrap: anywhere;
@@ -234,8 +163,6 @@ button:active {
     color: #98A3B3;
     font-size: 12px;
 }
-
-/* LOGIN */
 
 main:has(#botao-login) {
     max-width: 430px;
@@ -252,8 +179,6 @@ main:has(#botao-login) section {
     color: #526078;
 }
 
-/* PERFIL */
-
 #perfil {
     text-align: center;
     padding: 40px 25px;
@@ -268,8 +193,6 @@ main:has(#botao-login) section {
     color: #8490A3;
     font-size: 14px;
 }
-
-/* BUSCA DE USUÁRIOS */
 
 #area-conta {
     display: flex;
@@ -317,8 +240,6 @@ main:has(#botao-login) section {
 .usuario a:hover {
     text-decoration: underline;
 }
-
-/* RESPONSIVIDADE */
 
 @media (max-width: 650px) {
     header {
@@ -377,9 +298,11 @@ button:disabled {
     text-decoration: none;
 }
 
+
 .postagem p {
     white-space: pre-wrap;
 }
+
 
 #mensagem-publicacao,
 #status-feed {
