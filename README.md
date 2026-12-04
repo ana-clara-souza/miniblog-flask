@@ -15,11 +15,11 @@ O MiniBlog é uma aplicação de microblogging que permite consultar e pesquisar
 
 ## Tecnologias
 
-Python 3.12, Flask, MySQL, mysql-connector-python, python-dotenv, Werkzeug, HTML, CSS, JavaScript (Fetch API) e unittest. As versões das dependências estão em `requirements.txt`.
+Python 3.12 ou superior, Flask, MySQL, mysql-connector-python, python-dotenv, Werkzeug, HTML, CSS e JavaScript (Fetch API). As versões das dependências estão em `requirements.txt`.
 
 ## Arquitetura e organização
 
-O projeto utiliza MVC: os Models acessam o MySQL, os Controllers concentram regras de negócio, as rotas recebem requisições e retornam JSON, e as Views apresentam os dados no navegador.
+O projeto utiliza MVC: os Models acessam o MySQL, os Controllers concentram as regras de negócio, as rotas recebem requisições e retornam JSON, e as Views (templates HTML, CSS e JavaScript) apresentam os dados no navegador.
 
 ```text
 miniblog-flask/
@@ -27,7 +27,8 @@ miniblog-flask/
 ├── config.py
 ├── database.py
 ├── database/
-│   └── schema.sql
+│   ├── schema.sql
+│   └── popular-banco.sql
 ├── models/
 │   ├── postagem.py
 │   └── usuario.py
@@ -45,23 +46,34 @@ miniblog-flask/
 │   ├── users.html
 │   └── profile.html
 ├── static/
-│   ├── style.css
-│   ├── auth.js
-│   ├── users.js
-│   ├── profile.js
-│   ├── css/style.css
-│   └── js/posts.js
-├── tests/test_postagens.py
+│   ├── css/
+│   │   └── style.css
+│   └── js/
+│       ├── posts.js
+│       ├── auth.js
+│       ├── users.js
+│       └── profile.js
 ├── requirements.txt
 ├── .gitignore
 └── README.md
 ```
 
-A árvore destaca os arquivos utilizados pelas páginas atuais. O navegador envia requisições HTTP à API; as rotas acionam os Controllers, que utilizam os Models para consultar ou alterar o banco de dados.
+O navegador envia requisições HTTP à API; as rotas acionam os Controllers, que utilizam os Models para consultar ou alterar o banco de dados.
+
+Relação entre as páginas e os arquivos estáticos:
+
+| Template | CSS | JavaScript |
+| --- | --- | --- |
+| `index.html` | `css/style.css` | `js/posts.js` |
+| `login.html` | `css/style.css` | `js/auth.js` |
+| `users.html` | `css/style.css` | `js/users.js` |
+| `profile.html` | `css/style.css` | `js/profile.js` |
+
+Os templates referenciam os arquivos com `url_for('static', filename='css/style.css')` e `url_for('static', filename='js/<arquivo>.js')`.
 
 ## Instalação e execução (Windows — CMD)
 
-Pré-requisitos: Python 3.12, Git e MySQL Server instalado e em execução. MySQL Workbench pode ser utilizado para executar os scripts SQL.
+Pré-requisitos: Python 3.12 ou superior, Git e MySQL Server instalado e em execução. O MySQL Workbench pode ser utilizado para executar os scripts SQL.
 
 ```cmd
 git clone https://github.com/ana-clara-souza/miniblog-flask.git
@@ -95,23 +107,30 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 Substitua `SUA_CHAVE_SECRETA` pelo resultado. Não envie o `.env` ao GitHub. A conexão atual usa a porta padrão do MySQL (3306).
 
-### Criar usuário de demonstração
+### Popular o banco com dados de demonstração
 
-O sistema não oferece cadastro público. Para criar uma conta local de demonstração, gere o hash da senha (nunca armazene a senha em texto puro):
+O sistema não oferece cadastro público. Para testar a aplicação, execute o arquivo `database/popular-banco.sql` no MySQL Workbench depois de executar o `schema.sql`. Ele cria dois usuários de demonstração e 20 postagens, o que permite testar a paginação padrão (10 postagens por página).
+
+| Username | Senha |
+| --- | --- |
+| `ana` | `teste123` |
+| `clara` | `teste123` |
+
+As senhas são armazenadas como hash gerado pelo Werkzeug, nunca em texto puro. Use essas contas apenas em ambiente local de demonstração.
+
+Para criar outro usuário, gere o hash da senha:
 
 ```cmd
-python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('Teste123'))"
+python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('SUA_SENHA'))"
 ```
 
-No Workbench, substitua o marcador abaixo pelo hash completo gerado e execute em um banco de teste, caso o username ainda não exista:
+E insira no banco com o hash completo no lugar do marcador:
 
 ```sql
 USE projeto2_miniblog;
 INSERT INTO usuarios (nome, username, senha)
-VALUES ('Ana', 'ana', 'COLE_O_HASH_COMPLETO_AQUI');
+VALUES ('Nome', 'username', 'COLE_O_HASH_COMPLETO_AQUI');
 ```
-
-O usuário local será `ana`, com a senha de demonstração `Teste123`. Utilize uma senha própria fora do ambiente de demonstração. Crie outros usuários da mesma forma, gerando hashes individuais. Para demonstrar a paginação padrão, cadastre mais de dez postagens pela interface.
 
 ### Iniciar o servidor
 
@@ -182,28 +201,12 @@ A autoria é obtida da sessão no servidor, não do corpo JSON. O conteúdo prec
 - Consultas SQL parametrizadas.
 - Verificação de senhas por hash com Werkzeug.
 - Sessão Flask com chave secreta configurada via ambiente.
-- Cookies HttpOnly e SameSite=Lax; para uso em produção com HTTPS, configurar Secure e desativar debug.
+- Cookies HttpOnly e SameSite=Lax; para uso em produção com HTTPS, configurar Secure e desativar o debug.
 - Validação CSRF no login, logout e publicação.
 - Autorização no servidor e validação de campos.
 - Exibição do conteúdo das postagens como texto no feed, evitando interpretação como HTML.
 
-## Testes
-
-Com o ambiente virtual ativado, execute:
-
-```cmd
-python -m unittest discover -s tests -v
-```
-
-O arquivo `tests/test_postagens.py` contém sete testes automatizados: listagem, busca, paginação inválida, publicação sem login, publicação sem CSRF, conteúdo inválido e publicação válida (incluindo verificação da autoria pela sessão). Os testes simulam o acesso ao Model quando necessário; não substituem os testes de integração com MySQL.
-
-Para os testes manuais, verificar login, logout, busca de usuários, perfis, publicação, pesquisa textual, paginação e bloqueio de publicação sem autenticação.
-
 ## Divisão de responsabilidades
 
-| Integrante | Projeto 1 | Projeto 2 |
-| --- | --- | --- |
-| Ana | Feed, busca e paginação de postagens | Inserção, autorização de escrita, validação, frontend e testes de postagens |
-| Clara | Busca de usuários, perfis e publicações por usuário | Login, logout, sessão e proteção CSRF |
-
-Configuração do ambiente, banco de dados e integração são atividades compartilhadas.
+- **Ana:** responsável pelo módulo de postagens.
+- **Clara:** responsável pelo módulo de usuários.
