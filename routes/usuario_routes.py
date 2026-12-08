@@ -1,11 +1,20 @@
-from flask import Blueprint, jsonify
-from controllers.usuario_controller import pesquisar, consultar_perfil, consultar_publicacoes
+from flask import Blueprint, request, jsonify
+from controllers.usuario_controller import (
+    pesquisar,
+    consultar_perfil,
+    consultar_publicacoes
+)
 
 usuario_routes = Blueprint("usuarios", __name__)
 
 
-@usuario_routes.route("/api/users/search/<termo>", methods=["GET"])
-def buscar(termo):
+@usuario_routes.route("/api/users", methods=["GET"])
+def buscar():
+    termo = request.args.get("q", "").strip()
+
+    if not termo or len(termo) > 280:
+        return jsonify({"erro": "Termo de busca inválido"}), 400
+
     usuarios = pesquisar(termo)
 
     return jsonify(usuarios), 200
@@ -19,6 +28,7 @@ def perfil(usuario_id):
         return jsonify({"erro": "Usuário não encontrado"}), 404
 
     return jsonify(usuario), 200
+
 
 @usuario_routes.route("/api/users/<int:usuario_id>/posts", methods=["GET"])
 def publicacoes(usuario_id):

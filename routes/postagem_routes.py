@@ -34,20 +34,12 @@ def consultar(termo=None):
 
 
 @postagem_routes.get("/api/posts")
-@postagem_routes.get("/postagens")
 def listar_todas():
 
-    return consultar()
-
-
-@postagem_routes.get("/api/posts/search/<path:termo>")
-def pesquisar(termo):
-
-    return consultar(termo)
+    return consultar(request.args.get("q"))
 
 
 @postagem_routes.post("/api/posts")
-@postagem_routes.post("/postagens")
 def cadastrar():
 
     usuario_id = session.get("user_id")

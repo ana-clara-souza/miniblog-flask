@@ -78,15 +78,18 @@ async function carregarPostagens() {
 
     el("status-feed").textContent = "Carregando...";
 
-    const rota = termo
-        ? `/api/posts/search/${encodeURIComponent(termo)}`
-        : "/api/posts";
+    const params = new URLSearchParams({
+        page: pagina,
+        limit: limite
+    });
+
+    if (termo) {
+        params.set("q", termo);
+    }
 
     try {
 
-        const dados = await api(
-            `${rota}?page=${pagina}&limit=${limite}`
-        );
+        const dados = await api(`/api/posts?${params}`);
 
         if (atual !== consulta) return;
 

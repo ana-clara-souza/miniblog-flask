@@ -7,8 +7,13 @@ async function buscarUsuarios() {
         return;
     }
 
-    const resposta = await fetch(`/api/users/search/${encodeURIComponent(termo)}`);
+    const resposta = await fetch(`/api/users?q=${encodeURIComponent(termo)}`);
     const usuarios = await resposta.json();
+
+    if (!resposta.ok) {
+        resultados.textContent = usuarios.erro;
+        return;
+    }
 
     resultados.innerHTML = "";
 
