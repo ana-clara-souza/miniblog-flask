@@ -23,18 +23,20 @@
 
             <a id="entrar" href="/login">Entrar</a>
 
+            <a id="cadastrar" href="/signup">Criar conta</a>
+
             <button id="sair" hidden>Sair</button>
         </nav>
     </header>
 
     <main>
 
-        <!-- Publicação de postagens -->
         <section>
             <h2>Nova postagem</h2>
 
             <p id="aviso-login">
-                Entre na sua conta para publicar.
+                <a href="/login">Entre na sua conta</a> ou
+                <a href="/signup">crie uma conta</a> para publicar.
             </p>
 
             <form id="form-publicar" hidden>
@@ -55,7 +57,6 @@
         </section>
 
 
-        <!-- Busca de postagens -->
         <section>
             <h2>Buscar postagens</h2>
 
@@ -78,7 +79,6 @@
         </section>
 
 
-        <!-- Feed de postagens -->
         <section id="lista-postagens">
 
             <h2>Postagens recentes</h2>
@@ -88,7 +88,6 @@
             <div id="postagens"></div>
 
 
-            <!-- Paginação -->
             <div class="paginacao">
 
                 <button id="anterior" disabled>

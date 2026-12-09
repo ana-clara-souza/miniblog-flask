@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar conta - MiniBlog</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <header>
+        <h1>MiniBlog</h1>
+        <a href="/">Voltar ao feed</a>
+    </header>
+
+    <main>
+        <section>
+            <h2>Criar conta</h2>
+
+            <form id="form-cadastro" novalidate>
+                <label for="cadastro-nome">Nome</label>
+                <input
+                    type="text"
+                    id="cadastro-nome"
+                    maxlength="100"
+                    placeholder="Digite seu nome"
+                    autocomplete="name"
+                    required
+                >
+
+                <label for="cadastro-username">Username</label>
+                <input
+                    type="text"
+                    id="cadastro-username"
+                    minlength="3"
+                    maxlength="30"
+                    pattern="[A-Za-z0-9_]{3,30}"
+                    placeholder="Letras, números e _"
+                    autocomplete="username"
+                    required
+                >
+
+                <label for="cadastro-password">Senha</label>
+                <input
+                    type="password"
+                    id="cadastro-password"
+                    minlength="8"
+                    maxlength="128"
+                    placeholder="Mínimo de 8 caracteres"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <label for="cadastro-confirmacao">Confirmar senha</label>
+                <input
+                    type="password"
+                    id="cadastro-confirmacao"
+                    minlength="8"
+                    maxlength="128"
+                    placeholder="Repita a senha"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <button type="submit" id="botao-cadastro">Criar conta</button>
+            </form>
+
+            <p id="mensagem-cadastro" role="status"></p>
+
+            <p>Já tem conta? <a href="/login">Entrar</a></p>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='js/signup.js') }}" defer></script>
+</body>
+</html>

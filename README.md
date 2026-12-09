@@ -9,23 +9,26 @@ O MiniBlog é uma aplicação de microblogging que permite consultar e pesquisar
 - Feed público ordenado pelas postagens mais recentes.
 - Pesquisa de postagens por texto e paginação dos resultados.
 - Busca de usuários por nome ou username e visualização de perfis e publicações.
-- Login, logout e consulta do estado da sessão.
+- Cadastro público de usuários, login, logout e consulta do estado da sessão.
 - Publicação restrita a usuários autenticados, com validação de conteúdo e token CSRF.
 - Mensagens de erro e códigos de resposta HTTP.
 
 ## Tecnologias
 
-Python 3.12 ou superior, Flask, MySQL, mysql-connector-python, python-dotenv, Werkzeug, HTML, CSS e JavaScript (Fetch API). As versões das dependências estão em `requirements.txt`.
+Python 3.12 ou superior, Flask, Flask-Limiter, Bleach, MySQL, mysql-connector-python, python-dotenv, Werkzeug, HTML, CSS e JavaScript (Fetch API). As versões das dependências estão em `requirements.txt`.
 
 ## Arquitetura e organização
 
-O projeto utiliza MVC: os Models acessam o MySQL, os Controllers concentram as regras de negócio, as rotas recebem requisições e retornam JSON, e as Views (templates HTML, CSS e JavaScript) apresentam os dados no navegador.
+O projeto utiliza MVC: os Models acessam o MySQL, os Controllers concentram as regras de negócio e validações, as rotas apenas recebem requisições, acionam o Controller correspondente e retornam JSON, e as Views (templates HTML, CSS e JavaScript) apresentam os dados no navegador. Cada Controller depende somente de Models, sem chamadas entre Controllers. Funções transversais ficam em módulos próprios: `seguranca.py` (CSRF, sanitização e cabeçalhos), `extensions.py` (rate limiter) e `excecoes.py` (exceções de domínio).
 
 ```text
 miniblog-flask/
 ├── app.py
 ├── config.py
 ├── database.py
+├── extensions.py
+├── seguranca.py
+├── excecoes.py
 ├── database/
 │   ├── schema.sql
 │   └── popular-banco.sql
@@ -43,6 +46,7 @@ miniblog-flask/
 ├── templates/
 │   ├── index.html
 │   ├── login.html
+│   ├── signup.html
 │   ├── users.html
 │   └── profile.html
 ├── static/
@@ -51,6 +55,7 @@ miniblog-flask/
 │   └── js/
 │       ├── posts.js
 │       ├── auth.js
+│       ├── signup.js
 │       ├── users.js
 │       └── profile.js
 ├── requirements.txt
@@ -66,6 +71,7 @@ Relação entre as páginas e os arquivos estáticos:
 | --- | --- | --- |
 | `index.html` | `css/style.css` | `js/posts.js` |
 | `login.html` | `css/style.css` | `js/auth.js` |
+| `signup.html` | `css/style.css` | `js/signup.js` |
 | `users.html` | `css/style.css` | `js/users.js` |
 | `profile.html` | `css/style.css` | `js/profile.js` |
 
@@ -97,7 +103,12 @@ DB_USER=root
 DB_PASSWORD=SUA_SENHA_MYSQL
 DB_NAME=projeto2_miniblog
 SECRET_KEY=SUA_CHAVE_SECRETA
+RATELIMIT_STORAGE_URI=memory://
+SESSION_COOKIE_SECURE=false
+FLASK_DEBUG=true
 ```
+
+`RATELIMIT_STORAGE_URI`, `SESSION_COOKIE_SECURE` e `FLASK_DEBUG` são opcionais. Em produção, use um armazenamento compartilhado para o rate limiter (por exemplo `redis://localhost:6379`), `SESSION_COOKIE_SECURE=true` com HTTPS e `FLASK_DEBUG=false`.
 
 Gere uma chave secreta local:
 
@@ -109,7 +120,7 @@ Substitua `SUA_CHAVE_SECRETA` pelo resultado. Não envie o `.env` ao GitHub. A c
 
 ### Popular o banco com dados de demonstração
 
-O sistema não oferece cadastro público. Para testar a aplicação, execute o arquivo `database/popular-banco.sql` no MySQL Workbench depois de executar o `schema.sql`. Ele cria dois usuários de demonstração e 20 postagens, o que permite testar a paginação padrão (10 postagens por página).
+Novas contas podem ser criadas pela página `/signup` ou por `POST /api/users`. Para ter dados de demonstração, execute o arquivo `database/popular-banco.sql` no MySQL Workbench depois de executar o `schema.sql`. Ele cria dois usuários de demonstração e 20 postagens, o que permite testar a paginação padrão (10 postagens por página).
 
 | Username | Senha |
 | --- | --- |
@@ -118,27 +129,13 @@ O sistema não oferece cadastro público. Para testar a aplicação, execute o a
 
 As senhas são armazenadas como hash gerado pelo Werkzeug, nunca em texto puro. Use essas contas apenas em ambiente local de demonstração.
 
-Para criar outro usuário, gere o hash da senha:
-
-```cmd
-python -c "from werkzeug.security import generate_password_hash; print(generate_password_hash('SUA_SENHA'))"
-```
-
-E insira no banco com o hash completo no lugar do marcador:
-
-```sql
-USE projeto2_miniblog;
-INSERT INTO usuarios (nome, username, senha)
-VALUES ('Nome', 'username', 'COLE_O_HASH_COMPLETO_AQUI');
-```
-
 ### Iniciar o servidor
 
 ```cmd
 python app.py
 ```
 
-Acesse <http://127.0.0.1:5000/>. O modo debug está habilitado no código atual e é destinado exclusivamente ao desenvolvimento local.
+Acesse <http://127.0.0.1:5000/>. O modo debug é controlado por `FLASK_DEBUG` (ativo por padrão) e é destinado exclusivamente ao desenvolvimento local.
 
 ## Interface
 
@@ -146,6 +143,7 @@ Acesse <http://127.0.0.1:5000/>. O modo debug está habilitado no código atual 
 | --- | --- |
 | `/` | Feed, busca, paginação e publicação |
 | `/login` | Login |
+| `/signup` | Cadastro de usuário |
 | `/users` | Busca de usuários |
 | `/profile/<id>` | Perfil e publicações do usuário |
 
@@ -154,25 +152,34 @@ Acesse <http://127.0.0.1:5000/>. O modo debug está habilitado no código atual 
 | Método | Rota | Finalidade |
 | --- | --- | --- |
 | GET | `/api/health` | Verificar resposta do servidor |
-| GET | `/api/posts` | Listar postagens |
-| GET | `/api/posts/search/<termo>` | Buscar postagens por texto |
+| GET | `/api/posts` | Listar postagens (filtro opcional `q`) |
 | POST | `/api/posts` | Criar postagem autenticada |
-| GET | `/api/users/search/<termo>` | Buscar usuários |
+| GET | `/api/users` | Listar usuários (filtro opcional `q`) |
+| POST | `/api/users` | Cadastrar usuário |
 | GET | `/api/users/<id>` | Consultar perfil |
 | GET | `/api/users/<id>/posts` | Consultar publicações de um usuário |
 | GET | `/api/session` | Consultar autenticação e obter token CSRF |
 | POST | `/api/session` | Realizar login |
 | DELETE | `/api/session` | Realizar logout |
 
-A rota `/postagens` também aceita GET e POST como alternativa a `/api/posts`.
+As rotas seguem o estilo REST: os caminhos identificam recursos (substantivos) e a ação é definida pelo método HTTP. Buscas são feitas por parâmetro de consulta na própria coleção, em vez de rotas com verbos como `/search`.
 
 ### Consulta e paginação
 
-Exemplos: `/api/posts?page=1&limit=5` e `/api/posts/search/Flask?page=1&limit=10`.
+Exemplos: `/api/posts?page=1&limit=5`, `/api/posts?q=Flask&page=1&limit=10` e `/api/users?q=ana`.
 
 `page` tem valor padrão 1 (intervalo de 1 a 1.000.000); `limit` tem valor padrão 10 (intervalo de 1 a 100). A resposta de listagem contém `postagens`, `pagina`, `limite`, `total` e `total_paginas`. A busca textual utiliza a mesma paginação. Os resultados são ordenados por data e ID em ordem decrescente.
 
-### Autenticação e publicação
+### Cadastro, autenticação e publicação
+
+Corpo JSON para `POST /api/users` (com o cabeçalho `X-CSRF-Token`):
+
+```json
+{"nome": "Maria Silva", "username": "maria_s", "password": "senhaSegura1"}
+```
+
+O nome deve ter de 1 a 100 caracteres, o username de 3 a 30 caracteres (letras, números e `_`) e a senha de 8 a 128 caracteres. Usernames repetidos retornam 409.
+
 
 O cliente consulta `GET /api/session` para obter o token CSRF. Para o login, envia JSON contendo `username` e `password` a `POST /api/session`, junto do cabeçalho `X-CSRF-Token` e do cookie da sessão. Após o login, utiliza o token atualizado para publicar ou sair.
 
@@ -189,12 +196,15 @@ A autoria é obtida da sessão no servidor, não do corpo JSON. O conteúdo prec
 | Código | Significado |
 | --- | --- |
 | 200 | Consulta, login ou logout bem-sucedido |
-| 201 | Postagem criada |
+| 201 | Usuário ou postagem criados |
 | 400 | Entrada ou paginação inválida |
 | 401 | Ausência de autenticação ou credenciais inválidas |
 | 403 | Token CSRF ausente ou inválido |
-| 404 | Usuário não encontrado |
-| 500 | Erro interno (as rotas de postagens tratam erros do MySQL em JSON) |
+| 404 | Recurso não encontrado |
+| 405 | Método não permitido |
+| 409 | Username já cadastrado |
+| 429 | Limite de requisições excedido |
+| 500 | Erro interno (erros do MySQL são tratados em JSON) |
 
 ## Segurança
 
@@ -202,9 +212,12 @@ A autoria é obtida da sessão no servidor, não do corpo JSON. O conteúdo prec
 - Verificação de senhas por hash com Werkzeug.
 - Sessão Flask com chave secreta configurada via ambiente.
 - Cookies HttpOnly e SameSite=Lax; para uso em produção com HTTPS, configurar Secure e desativar o debug.
-- Validação CSRF no login, logout e publicação.
+- Validação CSRF no cadastro, login, logout e publicação.
 - Autorização no servidor e validação de campos.
-- Exibição do conteúdo das postagens como texto no feed, evitando interpretação como HTML.
+- Proteção contra XSS: textos enviados pelos usuários (postagens, nomes e termos de busca) são sanitizados com a biblioteca Bleach, removendo qualquer tag HTML antes de chegar ao banco; o front-end exibe os dados com `textContent`, nunca como HTML.
+- Cabeçalhos de segurança em todas as respostas: `Content-Security-Policy` restrita à própria origem, `X-Content-Type-Options`, `X-Frame-Options` e `Referrer-Policy`.
+- Rate limiting com Flask-Limiter: limite global de 200 requisições por minuto por IP, login limitado a 5 por minuto e 20 por hora, cadastro a 3 por minuto e 10 por hora, e criação de postagens a 10 por minuto. Requisições excedentes recebem 429 em JSON.
+- Tamanho máximo de requisição de 16 KB.
 
 ## Divisão de responsabilidades
 

@@ -35,6 +35,8 @@ async function carregarSessao() {
 
     el("entrar").hidden = dados.autenticado;
 
+    el("cadastrar").hidden = dados.autenticado;
+
     el("sair").hidden = !dados.autenticado;
 
     el("conta").textContent = dados.autenticado
@@ -78,14 +80,19 @@ async function carregarPostagens() {
 
     el("status-feed").textContent = "Carregando...";
 
-    const rota = termo
-        ? `/api/posts/search/${encodeURIComponent(termo)}`
-        : "/api/posts";
+    const parametros = new URLSearchParams({
+        page: pagina,
+        limit: limite
+    });
+
+    if (termo) {
+        parametros.set("q", termo);
+    }
 
     try {
 
         const dados = await api(
-            `${rota}?page=${pagina}&limit=${limite}`
+            `/api/posts?${parametros}`
         );
 
         if (atual !== consulta) return;

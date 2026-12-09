@@ -1,32 +1,71 @@
-from flask import Blueprint, jsonify
-from controllers.usuario_controller import pesquisar, consultar_perfil, consultar_publicacoes
+from flask import Blueprint, jsonify, request
+
+from controllers.usuario_controller import (
+    cadastrar,
+    consultar_perfil,
+    consultar_publicacoes,
+    pesquisar
+)
+from excecoes import ConflitoError, NaoEncontradoError
+from extensions import limiter
+from seguranca import validar_csrf
 
 usuario_routes = Blueprint("usuarios", __name__)
 
 
-@usuario_routes.route("/api/users/search/<termo>", methods=["GET"])
-def buscar(termo):
-    usuarios = pesquisar(termo)
+@usuario_routes.get("/api/users")
+def listar_usuarios():
+    try:
+        usuarios = pesquisar(request.args.get("q"))
+    except ValueError as erro:
+        return jsonify({"erro": str(erro)}), 400
 
     return jsonify(usuarios), 200
 
 
-@usuario_routes.route("/api/users/<int:usuario_id>", methods=["GET"])
-def perfil(usuario_id):
-    usuario = consultar_perfil(usuario_id)
+@usuario_routes.post("/api/users")
+@limiter.limit("3 per minute; 10 per hour")
+def criar_usuario():
+    if not validar_csrf():
+        return jsonify({"erro": "Token CSRF inválido."}), 403
 
-    if usuario is None:
-        return jsonify({"erro": "Usuário não encontrado"}), 404
+    dados = request.get_json(silent=True)
+
+    if not isinstance(dados, dict):
+        return jsonify({"erro": "Envie os dados em formato JSON."}), 400
+
+    try:
+        usuario = cadastrar(
+            dados.get("nome"),
+            dados.get("username"),
+            dados.get("password")
+        )
+    except ValueError as erro:
+        return jsonify({"erro": str(erro)}), 400
+    except ConflitoError as erro:
+        return jsonify({"erro": str(erro)}), 409
+
+    return jsonify({
+        "mensagem": "Cadastro realizado com sucesso.",
+        "usuario": usuario
+    }), 201, {"Location": f"/api/users/{usuario['id']}"}
+
+
+@usuario_routes.get("/api/users/<int:usuario_id>")
+def obter_usuario(usuario_id):
+    try:
+        usuario = consultar_perfil(usuario_id)
+    except NaoEncontradoError as erro:
+        return jsonify({"erro": str(erro)}), 404
 
     return jsonify(usuario), 200
 
-@usuario_routes.route("/api/users/<int:usuario_id>/posts", methods=["GET"])
-def publicacoes(usuario_id):
-    usuario = consultar_perfil(usuario_id)
 
-    if usuario is None:
-        return jsonify({"erro": "Usuário não encontrado"}), 404
-
-    postagens = consultar_publicacoes(usuario_id)
+@usuario_routes.get("/api/users/<int:usuario_id>/posts")
+def listar_postagens_usuario(usuario_id):
+    try:
+        postagens = consultar_publicacoes(usuario_id)
+    except NaoEncontradoError as erro:
+        return jsonify({"erro": str(erro)}), 404
 
     return jsonify(postagens), 200

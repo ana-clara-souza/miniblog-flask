@@ -16,7 +16,8 @@ def listar_postagens_por_usuario(usuario_id):
             INNER JOIN usuarios
             ON postagens.usuario_id = usuarios.id
             WHERE usuarios.id = %s
-            ORDER BY postagens.data_criacao DESC
+            ORDER BY postagens.data_criacao DESC,
+                     postagens.id DESC
         """
 
         cursor.execute(sql, (usuario_id,))

@@ -168,11 +168,13 @@ main:has(#botao-login) {
     max-width: 430px;
 }
 
-main:has(#botao-login) section {
+main:has(#botao-login) section,
+main:has(#form-cadastro) section {
     padding: 35px;
 }
 
-#mensagem-login {
+#mensagem-login,
+#mensagem-cadastro {
     margin-top: 15px;
     font-size: 13px;
     text-align: center;

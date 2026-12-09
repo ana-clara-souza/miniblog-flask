@@ -26,7 +26,7 @@ async function fazerLogin() {
     const resultado = await resposta.json();
 
     if (!resposta.ok) {
-        mensagem.textContent = resultado.erro;
+        mensagem.textContent = resultado.erro || "Não foi possível entrar.";
         return;
     }
 
@@ -35,5 +35,10 @@ async function fazerLogin() {
     window.location.href = "/";
 }
 
+
+if (new URLSearchParams(window.location.search).get("cadastro") === "ok") {
+    document.getElementById("mensagem-login").textContent =
+        "Conta criada com sucesso! Entre com seu username e senha.";
+}
 
 document.getElementById("botao-login").addEventListener("click", fazerLogin);

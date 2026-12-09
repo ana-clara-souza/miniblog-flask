@@ -17,7 +17,12 @@ async function carregarPerfil() {
     const publicacoes = await respostaPosts.json();
 
     const area = document.getElementById("publicacoes");
-    area.innerHTML = "";
+    area.replaceChildren();
+
+    if (!respostaPosts.ok) {
+        area.textContent = publicacoes.erro || "Erro ao carregar publicações.";
+        return;
+    }
 
     if (publicacoes.length === 0) {
         area.textContent = "Este usuário ainda não possui publicações.";

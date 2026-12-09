@@ -7,10 +7,15 @@ async function buscarUsuarios() {
         return;
     }
 
-    const resposta = await fetch(`/api/users/search/${encodeURIComponent(termo)}`);
+    const resposta = await fetch(`/api/users?${new URLSearchParams({ q: termo })}`);
     const usuarios = await resposta.json();
 
-    resultados.innerHTML = "";
+    resultados.replaceChildren();
+
+    if (!resposta.ok) {
+        resultados.textContent = usuarios.erro || "Erro ao buscar usuários.";
+        return;
+    }
 
     if (usuarios.length === 0) {
         resultados.textContent = "Nenhum usuário encontrado.";
@@ -47,7 +52,7 @@ async function carregarSessao() {
     const dados = await resposta.json();
 
     if (dados.autenticado) {
-        areaConta.innerHTML = "";
+        areaConta.replaceChildren();
 
         const saudacao = document.createElement("span");
         saudacao.textContent = "Olá, " + dados.usuario.nome;
